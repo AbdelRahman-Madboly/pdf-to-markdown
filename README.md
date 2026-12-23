@@ -7,7 +7,7 @@
 **Read PDF, Word, Excel and PowerPoint files as Markdown in the terminal, and cut, split and join PDF pages in a window. Arabic comes out in reading order.**
 
 [![CI](https://github.com/AbdelRahman-Madboly/pdf-to-markdown/actions/workflows/ci.yml/badge.svg)](https://github.com/AbdelRahman-Madboly/pdf-to-markdown/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-2.0.0-blue)
+![Version](https://img.shields.io/badge/version-2.0.1-blue)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 ![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20Ubuntu-E95420?logo=ubuntu&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)
@@ -109,6 +109,7 @@ To report a problem privately, see [SECURITY.md](SECURITY.md).
 - Some PDFs, LibreOffice ones with justified lines above all, hold Arabic words in pieces. The Word file such a PDF came
   from reads better.
 - Repeated page headers and footers are kept once, and `tomd` says how many it left out.
+- Very large workbooks, from about 100 MB unpacked, are refused: save the sheet you need as CSV.
 - Linux only, tested on Ubuntu.
 
 ## Develop

@@ -22,9 +22,12 @@ class Converted:
 
 
 WORD = frozenset({".docx", ".doc", ".odt", ".rtf"})
-LARGEST_TEXT = 100_000_000         # bytes of text, unpacked: reading it takes many times that in memory
-LARGEST_FILE = 1_500_000_000       # and of the whole document, pictures included
+LARGEST_TEXT = 100_000_000         # bytes of text, unpacked: a workbook takes 24 times that in memory, and a minute
+LARGEST_FILE = 500_000_000         # and of the whole document, pictures included
 BLOCK = 1 << 20
+# How pictures, sounds, films and fonts start. No XML reader accepts a part that starts like this.
+MEDIA = re.compile(rb"\x89PNG|\xff\xd8\xff|GIF8|BM|II\*\0|MM\0\*|\x01\0\0\0.{36} EMF|\xd7\xcd\xc6\x9a|RIFF|ID3|\xff\xfb"
+                   rb"|.{4}ftyp|\x1aE\xdf\xa3|OTTO|\0\x01\0\0|wOF[F2]", re.S)
 SUPPORTED = WORD | {".pdf", ".pptx", ".ppt", ".xlsx", ".xlsm", ".xls", ".csv", ".html", ".htm", ".epub"}
 
 
@@ -52,13 +55,14 @@ def check_unpacked(src: Path) -> None:
                 part.file_size = LARGEST_FILE + 1                    # else reading stops at the size it claims
                 with archive.open(part) as stream:
                     block = stream.read(BLOCK)
-                    start = block.lstrip(b"\xef\xbb\xbf\xff\xfe\0 \t\r\n")
-                    is_text = not start or start.startswith(b"<")
+                    # the reader for e-books takes whatever the book lists as a chapter, so nothing is exempt there
+                    is_text = src.suffix.lower() == ".epub" or not MEDIA.match(block)
                     while block:
                         everything += len(block)
                         text += len(block) if is_text else 0
                         if text > LARGEST_TEXT or everything > LARGEST_FILE:
-                            raise DocError(f"{src.name} was not opened: it unpacks to more than this tool can read safely.")
+                            raise DocError(f"{src.name} was not opened: it unpacks to more than this tool can read safely." + (
+                                " Save the sheet you need as CSV and open that." if src.suffix.lower() in {".xlsx", ".xlsm", ".xls"} else ""))
                         block = stream.read(BLOCK)
     except (zipfile.BadZipFile, zlib.error, EOFError, OSError, ValueError, RuntimeError, NotImplementedError) as error:
         raise DocError(f"{src.name} is damaged or is not the format its name says.") from error

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.1 - 2026-12-23
+
+- Security: the limit on what a file unpacks to counts every part that is not clearly a picture, and Office files are
+  read by the converter for their format only, so an archive renamed to `.docx` is refused.
+- A workbook that is too large to convert says to save the sheet you need as CSV.
+
 ## 2.0.0 - 2026-12-23
 
 - New: `tomd`, a command that gives PDF, Word, Excel, PowerPoint, CSV, HTML and EPUB files as Markdown, headings first for long

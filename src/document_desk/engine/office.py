@@ -109,11 +109,15 @@ def to_markdown(src: Path, out_dir: Path) -> Converted:
 
 
 def _markitdown(source: Path, name: str) -> str:
-    from markitdown import MarkItDown
+    from markitdown import MarkItDown, converters
     if source.suffix.lower() in {".docx", ".pptx", ".epub"} and not zipfile.is_zipfile(source):
         raise DocError(f"{name} is damaged or is not the format its name says.")      # else it is read as plain text
     try:
-        return MarkItDown(enable_plugins=False).convert_local(str(source), keep_data_uris=True).text_content
+        # only the reader for this format: with all of them, a file it refuses is tried as an archive, a feed or plain text
+        reader = MarkItDown(enable_builtins=False, enable_plugins=False)
+        reader.register_converter({".docx": converters.DocxConverter, ".pptx": converters.PptxConverter,
+                                   ".epub": converters.EpubConverter}.get(source.suffix.lower(), converters.HtmlConverter)())
+        return reader.convert_local(str(source), keep_data_uris=True).text_content
     except Exception as error:                 # it wraps every library's own errors in its own
         raise DocError(f"{name} is damaged or is not the format its name says.") from error
 

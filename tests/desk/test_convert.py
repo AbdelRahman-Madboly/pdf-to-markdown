@@ -250,6 +250,32 @@ def test_a_small_file_that_unpacks_to_a_huge_one_is_refused(tmp_path, monkeypatc
             word_to_pdf(source, tmp_path / "out")
 
 
+@pytest.mark.parametrize("start", ['<?xml version="1.0"?><a>'.encode("cp037"), b"{", b"\x00\x01"])
+def test_text_is_counted_whatever_it_starts_with(tmp_path, monkeypatch, start):
+    """XML can be written in encodings where its first letter is not a "<" byte."""
+    monkeypatch.setattr(converting, "LARGEST_TEXT", 1_000_000)
+    with pytest.raises(DocError, match="unpacks to"):
+        convert(_swollen(tmp_path / "a.docx", start=start), tmp_path / "out")
+
+
+def test_a_chapter_that_starts_like_a_picture_is_counted(tmp_path, monkeypatch):
+    monkeypatch.setattr(converting, "LARGEST_TEXT", 1_000_000)
+    with pytest.raises(DocError, match="unpacks to"):
+        convert(_swollen(tmp_path / "a.epub", "chapter.png", start=b"\x89PNG\r\n"), tmp_path / "out")
+
+
+@pytest.mark.parametrize("name", ["a.docx", "a.pptx", "a.epub", "a.odt"])
+def test_an_archive_with_an_office_name_is_not_opened_as_an_archive(tmp_path, name):
+    inner = tmp_path / "inner.zip"
+    with zipfile.ZipFile(inner, "w") as archive:
+        archive.writestr("page.html", "<p>hidden inside</p>")
+    with zipfile.ZipFile(tmp_path / name, "w") as archive:
+        archive.write(inner, "inner.zip")
+        archive.writestr("notes.html", "<p>beside it</p>")
+    with pytest.raises(DocError, match="damaged"):
+        convert(tmp_path / name, tmp_path / "out")
+
+
 def test_the_size_a_file_claims_is_not_believed(tmp_path, monkeypatch):
     monkeypatch.setattr(converting, "LARGEST_TEXT", 1_000_000)
     source = _swollen(tmp_path / "liar.docx")
@@ -260,6 +286,12 @@ def test_the_size_a_file_claims_is_not_believed(tmp_path, monkeypatch):
     assert zipfile.ZipFile(source).infolist()[0].file_size == 100
     with pytest.raises(DocError, match="unpacks to"):
         convert(source, tmp_path / "out")
+
+
+def test_a_large_workbook_is_refused_with_a_way_out(tmp_path, monkeypatch):
+    monkeypatch.setattr(converting, "LARGEST_TEXT", 1_000_000)
+    with pytest.raises(DocError, match="Save the sheet you need as CSV"):
+        convert(_swollen(tmp_path / "a.xlsx", "xl/worksheets/sheet1.xml"), tmp_path / "out")
 
 
 def test_an_unusual_way_of_packing_is_refused(tmp_path):

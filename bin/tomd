@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Documents as Markdown in the terminal. Sets up its Python environment the first time.
+# a file such as json.py in the folder tomd is run from must never be loaded as code
+export PYTHONSAFEPATH=1
+REPO="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+PY="$REPO/.venv/bin/python"
+if ! "$PY" -c "import markitdown, opendataloader_pdf, pypdf, bidi, openpyxl" 2>/dev/null; then
+  UV="$HOME/.local/bin/uv"; [ -x "$UV" ] || UV="$(command -v uv)" || { echo "tomd: uv is missing: https://docs.astral.sh/uv/" >&2; exit 1; }
+  echo "tomd: setting up, once" >&2
+  (cd "$REPO" && "$UV" sync --quiet --no-dev) >&2 || exit 1
+fi
+PYTHONPATH="$REPO/src" exec "$PY" -m document_desk.cli "$@"

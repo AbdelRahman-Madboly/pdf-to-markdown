@@ -1,129 +1,133 @@
 <div align="center">
 
-<img src="docs/readme-icon.png" width="110" alt="PDF to Markdown Converter icon">
+<img src="docs/readme-icon.png" width="110" alt="Document Desk icon">
 
-# PDF to Markdown Converter
+# Document Desk
 
-**A small Linux desktop app that turns a queue of PDF files into Markdown, one `.md` file per PDF, with figures saved as images if you want them.**
+**Read PDF, Word, Excel and PowerPoint files as Markdown in the terminal, and cut, split and join PDF pages in a window. Arabic comes out in reading order.**
 
 [![CI](https://github.com/AbdelRahman-Madboly/pdf-to-markdown/actions/workflows/ci.yml/badge.svg)](https://github.com/AbdelRahman-Madboly/pdf-to-markdown/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-1.0.0-blue)
+![Version](https://img.shields.io/badge/version-2.0.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 ![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20Ubuntu-E95420?logo=ubuntu&logoColor=white)
-![Python](https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white)
-![Tkinter](https://img.shields.io/badge/UI-Tkinter-3776AB)
-![Java](https://img.shields.io/badge/needs-Java%2011%2B-ED8B00?logo=openjdk&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)
+![PySide6](https://img.shields.io/badge/UI-PySide6-41CD52?logo=qt&logoColor=white)
+![Java](https://img.shields.io/badge/needs-Java%2017-ED8B00?logo=openjdk&logoColor=white)
 
-[How it works](#how-it-works) · [Install](#install) · [Run](#run) · [What it does not do](#what-it-does-not-do) · [Develop](#develop)
+[Install](#install) · [In the terminal](#in-the-terminal) · [In the window](#in-the-window) · [Arabic](#arabic) · [Security](#security) · [Limits](#limits)
 
-<img src="docs/screenshots/01-queue.png" width="760" alt="pdf-to-markdown: The converter window">
+<img src="docs/screenshots/01-pages.png" width="760" alt="The window with the pages of a PDF, two of them selected">
 
 </div>
 
-## Why PDF to Markdown Converter
+## Why Document Desk
 
-Converting PDFs to Markdown usually means a command line, a set of flags and checking the output by
-hand. This app is a Tkinter window around
-[`opendataloader-pdf`](https://pypi.org/project/opendataloader-pdf/): queue PDFs, pick an output
-folder, press Convert, and get one `.md` file per PDF. After the run it tells you which PDFs, if any,
-did not produce a Markdown file.
+Most converters turn a long document into one long text, and most of them return Arabic reversed. Document Desk
+shows the size and the headings first, so only the part that is needed has to be read, keeps what it converted,
+and puts Arabic back in reading order. The same engine sits behind a window for the everyday jobs on PDF pages.
 
-## Highlights
-
-- **Queue files or folders.** Add single PDFs or every `*.pdf` in a folder (not recursive);
-  duplicates are skipped.
-- **One call per batch.** The whole queue is converted in one `opendataloader-pdf` call, so Java
-  starts once for the batch.
-- **Images optional.** Extract images next to the Markdown (on by default) or leave them out.
-- **Output check.** After the run, every PDF is checked for a non-empty `.md` file and any that did
-  not produce one are listed.
-- **A log you keep.** Copy the log or save it into the output folder.
-
-<img src="docs/concept-in-use.jpg" width="640" alt="pdf-to-markdown in use">
-
-<sub>Concept image of the app on a laptop. The screen shows a real screenshot from demo data.</sub>
-
-## How it works
-
-```mermaid
-flowchart LR
-    Q["Queue<br/>PDF files or a folder"] --> W["Background thread"]
-    W -- "one call for the batch" --> O["opendataloader-pdf<br/>(Java)"]
-    O --> M["paper.md<br/>+ extracted images"]
-    M --> V["Output check:<br/>non-empty .md per PDF"]
-    V --> L["Log panel<br/>copy or save"]
-```
-
-The batch runs on a background thread, away from the window. The progress bar is
-indeterminate because the upstream call does not report progress per file.
-
-Output for `paper.pdf`:
-
-```text
-paper.md             plus a folder of extracted images when Extract images is on and the PDF has figures
-```
-
-## Screenshots
-
-| A PDF page and the Markdown it produced |
-|---|
-| ![A PDF page and the Markdown it produced](docs/screenshots/02-pdf-vs-markdown.png) |
-
-<sub>A made-up sample paper.</sub>
-
-## Status
-
-1.0.0. Used daily on Ubuntu, no known bugs. The tests run in CI on every push.
+It started as PDF to Markdown Converter, which is still here as version 1.
 
 ## Install
 
 ```bash
-sudo apt install python3 python3-tk openjdk-17-jre    # Java 11 or newer is needed
-pip install -r requirements.txt
-./install_pdf_to_markdown_converter.sh
+sudo apt install openjdk-17-jre poppler-utils libreoffice-writer bubblewrap
+git clone https://github.com/AbdelRahman-Madboly/pdf-to-markdown.git
+cd pdf-to-markdown
+./install.sh
 ```
 
-The installer writes the `pdf-to-markdown-converter` command to `~/.local/bin`, a menu entry in
-`~/.local/share/applications` and a launcher on the Desktop. It picks a Python that has both Tkinter
-and `opendataloader-pdf` (a Miniconda or Anaconda one first, if present). Run it again after moving the
-folder.
+It needs [uv](https://docs.astral.sh/uv/) and no root of its own. The installer adds the `tomd` and `document-desk` commands
+to `~/.local/bin`, a menu entry and a Desktop icon; both run from this folder, so run it again after moving the
+folder. Old `.xls` and `.ppt` files also need OnlyOffice Desktop Editors.
 
-## Run
+## In the terminal
 
 ```bash
-pdf-to-markdown-converter            # after installing
-python3 pdf_to_markdown_converter.py # straight from the folder
-python3 -m src.pdf_markdown_converter
+tomd report.pdf                       # size and headings; a short file is printed whole
+tomd report.pdf --pages 3-7,10        # only these pages
+tomd report.docx --full               # everything
+tomd report.xlsx --out report.md      # a copy, with its pictures in report-images/
+
+tomd extract report.pdf 3-7 -o part.pdf    # these pages as a new PDF
+tomd remove report.pdf 2,5 -o short.pdf    # all but these pages
+tomd split report.pdf --every 10 -o parts/ # or --at 4,9: a new file from each of these pages
+tomd merge a.pdf b.docx -o both.pdf
+tomd clean                                 # forget the kept conversions
 ```
 
-## What it does not do
+It reads PDF, Word, Excel, PowerPoint, OpenDocument text, RTF, CSV, HTML and EPUB files.
 
-- No OCR: a scanned PDF with no text layer gives little or no text.
-- No per-file progress or cancel button: the upstream call runs the batch as one job.
-- No password prompt for encrypted PDFs, and no settings are remembered between runs.
-- Linux only (tested on Ubuntu); it uses `xdg-open` to open the output folder.
+## In the window
+
+Open a file with **Open…**, by dropping it on the window, from **Recent**, or with "Open with" in Files.
+
+| To do | How |
+|---|---|
+| Select pages | Click, Ctrl+click, Shift+click, or drag a box |
+| Cut pages out | **Cut out** or Delete |
+| Keep only some pages | Select them, **Save selected…** |
+| Reorder | Drag them, or Alt+Left and Alt+Right |
+| Turn | **Turn left**, **Turn right** |
+| Split into files | **Split…**: every so many pages, or at the selected pages |
+| Join files | **Add file…** puts another file after the selected page |
+| Get the text | The **Markdown** page follows the pages as they are now |
+
+The opened file never changes unless you save over it, and that asks first. Pages of a Word file are saved as PDF.
+
+## Arabic
+
+<img src="docs/screenshots/02-arabic-markdown.png" width="760" alt="An Arabic PDF as Markdown, read from the right">
+
+<sub>Both screenshots show made-up documents.</sub>
+
+PDF files store Arabic in many ways, and most converters return it reversed or with lam-alef swapped. `tomd` puts the
+letters, lines, numbers, brackets and table columns back in reading order, and keeps English lines with Arabic names
+the right way round. In tests against the Word originals, 98-100% of the words of PDFs made by Chrome and Word came out
+right, and 93% for one made by LibreOffice. When more than 8% of the words look missing, or many are in pieces, it says so.
+
+## Security
+
+- **Your documents stay on your computer.** Nothing is uploaded and there is no account or telemetry. The network is
+  used once, by the setup, to download the Python packages pinned in `uv.lock`.
+- **Documents are treated as untrusted.** Word files are opened by LibreOffice without network (with bubblewrap), with
+  macros off and links closed. Files that unpack to more than the memory holds are refused, and a PDF that never
+  finishes is given up after five minutes.
+- **A page that was cut is gone.** Links, bookmarks and form fields that lead to it are removed from the saved file, and
+  so is what was typed in those fields.
+- **Kept conversions are private.** They sit in `~/.cache/tomd`, readable by you only, for 30 days. `tomd clean` removes them.
+
+Cutting pages is not redaction: text covered by a black box on a page you keep is still in the file.
+To report a problem privately, see [SECURITY.md](SECURITY.md).
+
+## Limits
+
+- No text recognition: pages that are scans or pictures are listed, not read.
+- A file locked with a password has to be saved without it first.
+- Pictures that a Word file only links to stay missing, because it is opened without network.
+- Dates, section numbers and ranges in Arabic text stay the way round they are printed, so "3-7 days" can read "7-3".
+- Some PDFs, LibreOffice ones with justified lines above all, hold Arabic words in pieces. The Word file such a PDF came
+  from reads better.
+- Repeated page headers and footers are kept once, and `tomd` says how many it left out.
+- Linux only, tested on Ubuntu.
 
 ## Develop
 
 ```bash
-pip install -r requirements.txt pytest
-python3 -m pytest -q
+uv sync
+uv run python -m pytest -q
 ```
 
-The tests build a one-page PDF by hand and convert it for real; that test is skipped when Java is not
-installed. The window tests build the real window hidden and are skipped when there is no display
-(CI runs them under `xvfb-run`).
+The tests make their own documents, print them with Chrome and LibreOffice, and convert them for real. They run on every
+push. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) says where things are.
 
-## Files
+## Built with
 
-| File | Purpose |
-|---|---|
-| `src/pdf_markdown_converter/converter.py` | The conversion call and its error messages, no GUI code |
-| `src/pdf_markdown_converter/app.py` | Tkinter window, queue, background thread, log |
-| `src/pdf_markdown_converter/config.py` | Names, default output folder, colours |
-| `pdf_to_markdown_converter.py` | Launcher for running straight from the folder |
-| `install_pdf_to_markdown_converter.sh` | Command, menu entry and Desktop launcher |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Module layout and design rules |
+[opendataloader-pdf](https://github.com/opendataloader-project/opendataloader-pdf) (Apache-2.0),
+[MarkItDown](https://github.com/microsoft/markitdown) (MIT), [pypdf](https://github.com/py-pdf/pypdf) (BSD),
+[openpyxl](https://openpyxl.readthedocs.io) (MIT), [python-bidi](https://github.com/MeirKriheli/python-bidi) (LGPL),
+[Qt for Python](https://doc.qt.io/qtforpython-6/) (LGPL). Keeping converted files is an idea from
+[doc2md](https://github.com/luckmattos/doc2md).
 
 ## License
 

@@ -7,22 +7,33 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          python-version: "3.12"
-      - uses: actions/setup-java@v4
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "17"
-      - name: System packages for the hidden Tk window
-        run: sudo apt-get update && sudo apt-get install -y xvfb
-      - name: Python packages
-        run: python -m pip install -r requirements.txt pytest
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Programs the converters use
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libreoffice-writer poppler-utils bubblewrap \
+            fonts-dejavu-core fonts-noto-core libegl1 libxkbcommon0 libdbus-1-3
+      - name: Let bubblewrap make a network of its own
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Python packages, exactly as locked
+        run: uv sync --locked
+      - name: Lint
+        run: uvx ruff@0.15.0 check src tests
       - name: Tests
-        run: xvfb-run -a python -m pytest -q
+        run: uv run --no-sync python -m pytest -q

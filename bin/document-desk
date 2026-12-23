@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Opens Document Desk. Repairs what it needs first, and shows why when it cannot start: opened
+# from the desktop there is no terminal to read an error in.
+# a file such as json.py in the folder it is started from must never be loaded as code
+export PYTHONSAFEPATH=1
+REPO="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+PY="$REPO/.venv/bin/python"
+LOG="${XDG_STATE_HOME:-$HOME/.local/state}/document-desk/last-start.log"
+UV="$HOME/.local/bin/uv"; [ -x "$UV" ] || UV="$(command -v uv || true)"
+mkdir -p "$(dirname "$LOG")"
+
+fail() {
+  echo "$1" >&2
+  [ -t 2 ] || zenity --error --no-markup --width=460 --title="Document Desk" --text="$1" 2>/dev/null \
+    || notify-send "Document Desk" "$1" 2>/dev/null || true
+  exit 1
+}
+
+if ! "$PY" -c "import PySide6.QtPdf, markitdown, opendataloader_pdf, pypdf" 2>/dev/null; then
+  [ -n "$UV" ] || fail "uv is missing, so the app cannot set itself up. Install it from https://docs.astral.sh/uv/"
+  (cd "$REPO" && "$UV" sync --quiet --no-dev) >"$LOG" 2>&1 || fail "Setting up the app failed. Details: $LOG"
+fi
+"$REPO/packaging/fetch-qt-library.sh" >"$LOG" 2>&1 \
+  || fail "A system library is missing. Run this once in a terminal, then open the app again: sudo apt install libxcb-cursor0"
+[ -d "$REPO/.venv/extra-lib" ] && export LD_LIBRARY_PATH="$REPO/.venv/extra-lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+
+PYTHONPATH="$REPO/src" "$PY" -m document_desk "$@" 2>"$LOG"
+code=$?
+case "$code" in
+  0 | 130 | 143) exit "$code" ;;                 # closed, or stopped on purpose
+esac
+fail "The app stopped with an error. Details: $LOG
+
+$(grep -v '^[[:space:]]*$' "$LOG" | tail -n 3 | cut -c1-300)"

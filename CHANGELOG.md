@@ -1,10 +1,21 @@
 # Changelog
 
-## Unreleased
+## 2.0.0 - 2026-12-23
 
-- CI workflow that runs the tests on every push, with Java for the real conversion and a virtual
-  display for the window tests.
-- README: a Status section and the CI notes.
+- New: `tomd`, a command that gives PDF, Word, Excel, PowerPoint, CSV, HTML and EPUB files as Markdown, headings first for long
+  ones, and never converts the same file twice.
+- New: Document Desk, a window to open PDF and Word files and cut, reorder, turn, split and join their pages.
+  It replaces the 1.0 converter window.
+- Fixed: Arabic PDFs came out reversed. Letters, lines, numbers and brackets are back in reading order.
+- Fixed: text that two pages share was dropped. Only repeated headers and footers are now, after the first.
+- Fixed: tables in Arabic PDFs start with their right column, and the items of a list stay on lines of their own.
+- Security: documents are opened without network and with macros off, files made to fill the memory are refused, and
+  nothing of a page that was cut stays in the saved file.
+- Installed by `install.sh` with uv; the `pdf-to-markdown-converter` command is gone.
+
+## 1.0.1 - 2026-11-02
+
+- Tests run on every push. New README with screenshots.
 
 ## 1.0.0 - 2026-11-01
 

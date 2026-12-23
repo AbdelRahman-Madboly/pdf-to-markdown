@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.2 - 2026-12-23
+
+- Security: text that starts like a film no longer passes the size limit as one.
+
 ## 2.0.1 - 2026-12-23
 
 - Security: the limit on what a file unpacks to counts every part that is not clearly a picture, and Office files are

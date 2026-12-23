@@ -250,7 +250,7 @@ def test_a_small_file_that_unpacks_to_a_huge_one_is_refused(tmp_path, monkeypatc
             word_to_pdf(source, tmp_path / "out")
 
 
-@pytest.mark.parametrize("start", ['<?xml version="1.0"?><a>'.encode("cp037"), b"{", b"\x00\x01"])
+@pytest.mark.parametrize("start", ['<?xml version="1.0"?><a>'.encode("cp037"), b"{", b"\x00\x01", b"<!--ftyp--><a>", b"\xef\xbb\xbf\n<a>"])
 def test_text_is_counted_whatever_it_starts_with(tmp_path, monkeypatch, start):
     """XML can be written in encodings where its first letter is not a "<" byte."""
     monkeypatch.setattr(converting, "LARGEST_TEXT", 1_000_000)

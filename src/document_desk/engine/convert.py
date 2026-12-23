@@ -27,7 +27,7 @@ LARGEST_FILE = 500_000_000         # and of the whole document, pictures include
 BLOCK = 1 << 20
 # How pictures, sounds, films and fonts start. No XML reader accepts a part that starts like this.
 MEDIA = re.compile(rb"\x89PNG|\xff\xd8\xff|GIF8|BM|II\*\0|MM\0\*|\x01\0\0\0.{36} EMF|\xd7\xcd\xc6\x9a|RIFF|ID3|\xff\xfb"
-                   rb"|.{4}ftyp|\x1aE\xdf\xa3|OTTO|\0\x01\0\0|wOF[F2]", re.S)
+                   rb"|\0\0..ftyp|\x1aE\xdf\xa3|OTTO|\0\x01\0\0|wOF[F2]", re.S)
 SUPPORTED = WORD | {".pdf", ".pptx", ".ppt", ".xlsx", ".xlsm", ".xls", ".csv", ".html", ".htm", ".epub"}
 
 
@@ -56,7 +56,8 @@ def check_unpacked(src: Path) -> None:
                 with archive.open(part) as stream:
                     block = stream.read(BLOCK)
                     # the reader for e-books takes whatever the book lists as a chapter, so nothing is exempt there
-                    is_text = src.suffix.lower() == ".epub" or not MEDIA.match(block)
+                    start = block.lstrip(b"\xef\xbb\xbf\xff\xfe\0 \t\r\n")
+                    is_text = src.suffix.lower() == ".epub" or start.startswith(b"<") or not MEDIA.match(block)
                     while block:
                         everything += len(block)
                         text += len(block) if is_text else 0
